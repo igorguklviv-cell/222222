@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Квіти — Облік замовлень</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #faf8f5; --surface: #ffffff; --border: #e8e0d8; --text: #1a1510;
+    --muted: #8a7d6e; --accent: #c4704a; --accent-soft: #f5ebe3;
+    --green: #5a8a5e; --green-soft: #e8f2e9;
+    --yellow: #c49a3a; --yellow-soft: #fdf6e3;
+    --red: #c45a5a; --red-soft: #fceaea;
+    --purple: #6b52c4; --purple-soft: #e8e4f5;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 600; }
+  header h1 span { color: var(--accent); }
+
+  .tabs { display: flex; gap: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 3px; flex-wrap: wrap; }
+  .tab { padding: 6px 13px; border-radius: 6px; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--muted); transition: all .2s; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+  main { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+  .page { display: none; } .page.active { display: block; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
+  .card-title { font-family: 'Playfair Display', serif; font-size: 15px; margin-bottom: 14px; }
+
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: flex-end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+  input, select { font-family: 'DM Sans', sans-serif; font-size: 13px; border: 1px solid var(--border); border-radius: 7px; padding: 8px 11px; background: var(--bg); color: var(--text); outline: none; transition: border-color .15s; width: 100%; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .field { flex: 1; min-width: 120px; } .field-sm { flex: 0 0 90px; } .field-xs { flex: 0 0 70px; }
+
+  .btn { padding: 8px 16px; border-radius: 7px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all .15s; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #b05c38; }
+  .btn-ghost { background: none; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg); color: var(--text); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-archive { background: #f0ece6; color: var(--muted); border: 1px solid var(--border); font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+  .btn-archive:hover { background: var(--border); }
+  .btn-del { background: var(--red-soft); color: var(--red); border: 1px solid #f0cece; font-size: 11px; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+  .btn-del:hover { background: #f5d5d5; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 10px; border-bottom: 1px solid #f0ebe4; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #faf7f4; }
+
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-waiting { background: #f0ece6; color: var(--muted); }
+  .badge-arrived { background: var(--yellow-soft); color: var(--yellow); }
+  .badge-paid    { background: var(--green-soft); color: var(--green); }
+  .badge-given   { background: var(--purple-soft); color: var(--purple); }
+  .badge-arch    { background: #ede9e5; color: #a08070; }
+
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .sum-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; min-width: 110px; }
+  .sum-chip .val { font-size: 20px; font-weight: 600; font-family: 'Playfair Display', serif; }
+  .sum-chip .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Color stats table ── */
+  .cst { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+  .cst th { font-size: 11px; color: var(--muted); font-weight: 600; padding: 5px 10px 7px; border-bottom: 2px solid var(--border); text-align: center; letter-spacing: .03em; }
+  .cst th:first-child { text-align: left; }
+  .cst td { padding: 8px 10px; border-bottom: 1px solid #f5f0ea; text-align: center; vertical-align: middle; }
+  .cst td:first-child { text-align: left; }
+  .cst tr:last-child td { border-bottom: none; }
+  .cst .n-total { color: var(--muted); }
+  .cst .n-free  { color: var(--green); font-weight: 700; font-size: 15px; }
+  .cst .n-res   { color: var(--yellow); font-weight: 700; font-size: 15px; }
+  .cst .n-given { color: var(--purple); font-weight: 700; font-size: 15px; }
+
+  /* vertical bars */
+  .bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 30px; }
+  .bar  { width: 11px; border-radius: 3px 3px 0 0; min-height: 3px; }
+
+  /* ── Client info card ── */
+  .cic { background: var(--accent-soft); border: 1px solid #e8d0be; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; font-size: 13px; }
+  .cic-row { display: flex; gap: 8px; margin-bottom: 5px; align-items: baseline; }
+  .cic-lbl { color: var(--muted); min-width: 100px; font-size: 12px; flex-shrink: 0; }
+
+  .payment-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0ebe4; font-size: 13px; }
+  .payment-row:last-child { border-bottom: none; }
+  .payment-amount { font-weight: 500; color: var(--green); }
+
+  .empty { text-align: center; color: var(--muted); padding: 32px; font-size: 13px; }
+  .color-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 6px; flex-wrap: wrap; }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+
+  /* Modal */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 100; align-items: center; justify-content: center; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 12px; padding: 24px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 17px; margin-bottom: 16px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+  @media (max-width: 600px) { header { padding: 12px 16px; } main { padding: 14px 16px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌸 Квіти <span>·</span> Облік</h1>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('batches',this)">Партії</button>
+    <button class="tab" onclick="showPage('orders',this)">Замовлення</button>
+    <button class="tab" onclick="showPage('payments',this)">Оплати</button>
+    <button class="tab" onclick="showPage('clients',this)">Клієнти</button>
+    <button class="tab" onclick="showPage('archive',this)">🗄 Архів</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ══ BATCHES ══ -->
+<div id="page-batches" class="page active">
+  <div class="card">
+    <div class="card-title">Нова партія</div>
+    <div class="form-row">
+      <div class="field"><label>Назва / опис</label><input id="b-name" placeholder="Троянди, травень 2026…"></div>
+      <div class="field-sm"><label>Дата надходження</label><input id="b-date" type="date"></div>
+    </div>
+    <div id="color-inputs"></div>
+    <div class="form-row" style="margin-top:6px">
+      <button class="btn btn-ghost btn-sm" onclick="addColorRow()">+ колір</button>
+      <button class="btn btn-primary" onclick="saveBatch()">Зберегти партію</button>
+    </div>
+  </div>
+  <div id="batches-list"></div>
+</div>
+
+<!-- ══ ARCHIVE ══ -->
+<div id="page-archive" class="page">
+  <div style="font-family:'Playfair Display',serif;font-size:18px;margin-bottom:16px">Архів партій</div>
+  <div id="archive-list"></div>
+  <div id="archive-empty" class="empty">Архів порожній</div>
+</div>
+
+<!-- ══ ORDERS ══ -->
+<div id="page-orders" class="page">
+  <div class="card">
+    <div class="card-title">Нове замовлення</div>
+    <div class="form-row">
+      <div class="field"><label>Клієнт</label><select id="o-client"><option value="">— обрати —</option></select></div>
+      <div class="field"><label>Партія</label><select id="o-batch" onchange="renderBatchColors()"><option value="">— обрати —</option></select></div>
+    </div>
+    <div id="order-colors"></div>
+    <div class="form-row" style="margin-top:8px">
+      <div class="field-sm"><label>Ціна за 1 шт, грн</label><input id="o-price" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Нотатка</label><input id="o-note" placeholder="необов'язково"></div>
+      <button class="btn btn-primary" onclick="saveOrder()">Додати</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="field" style="max-width:220px">
+      <select id="o-client-filter" onchange="renderOrders()"><option value="">Всі клієнти</option></select>
+    </div>
+    <select id="o-status-filter" onchange="renderOrders()" style="flex:0 0 auto;width:auto">
+      <option value="">Всі статуси</option>
+      <option value="waiting">Очікує</option>
+      <option value="arrived">Прийшов</option>
+      <option value="paid">Оплачено</option>
+      <option value="given">Віддали</option>
+    </select>
+    <select id="o-batch-filter" onchange="renderOrders()" style="flex:0 0 auto;width:auto">
+      <option value="">Всі партії</option>
+    </select>
+  </div>
+
+  <div id="order-client-summary"></div>
+
+  <div class="card" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Клієнт</th><th>Партія</th><th>Квіти</th><th>Сума</th><th>Статус</th><th>Оплата</th><th></th></tr></thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </div>
+    <div id="orders-empty" class="empty" style="display:none">Замовлень немає</div>
+  </div>
+</div>
+
+<!-- ══ PAYMENTS ══ -->
+<div id="page-payments" class="page">
+  <div class="card">
+    <div class="card-title">Додати оплату</div>
+    <div class="form-row">
+      <div class="field"><label>Клієнт</label><select id="p-client" onchange="renderPayments()"><option value="">— обрати —</option></select></div>
+      <div class="field-sm"><label>Сума, грн</label><input id="p-amount" type="number" placeholder="0"></div>
+      <div class="field-sm"><label>Дата</label><input id="p-date" type="date"></div>
+      <div class="field"><label>Нотатка</label><input id="p-note" placeholder="передоплата, частина…"></div>
+      <button class="btn btn-primary" onclick="savePayment()">Додати</button>
+    </div>
+  </div>
+  <div id="pay-client-info"></div>
+  <div id="pay-table-wrap" class="card" style="padding:0;display:none">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Дата</th><th>Сума</th><th>Нотатка</th><th></th></tr></thead>
+        <tbody id="payments-tbody"></tbody>
+      </table>
+    </div>
+    <div id="payments-empty" class="empty" style="display:none">Оплат ще немає</div>
+  </div>
+  <div id="pay-no-client" class="empty">Обери клієнта вище, щоб побачити його оплати</div>
+</div>
+
+<!-- ══ CLIENTS ══ -->
+<div id="page-clients" class="page">
+  <div class="card">
+    <div class="card-title">Новий клієнт</div>
+    <div class="form-row">
+      <div class="field"><label>Ім'я / нік</label><input id="c-name" placeholder="Оля, @rose_lover…"></div>
+      <div class="field"><label>Instagram</label><input id="c-instagram" placeholder="@username"></div>
+      <div class="field"><label>Телефон</label><input id="c-phone" placeholder="+380…"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Місто</label><input id="c-city" placeholder="Київ…"></div>
+      <div class="field"><label>Номер відділення НП</label><input id="c-np" placeholder="№42"></div>
+      <div class="field"><label>Нотатка</label><input id="c-note" placeholder="VIP, доставка…"></div>
+      <button class="btn btn-primary" onclick="saveClient()">Додати</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <select id="c-select" onchange="renderClientInfo()" style="max-width:260px;flex:1">
+      <option value="">— обрати клієнта для перегляду —</option>
+    </select>
+  </div>
+  <div id="client-detail"></div>
+
+  <div class="card" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ім'я</th><th>Instagram</th><th>Телефон</th><th>Місто</th><th>Відд. НП</th><th></th></tr></thead>
+        <tbody id="clients-tbody"></tbody>
+      </table>
+    </div>
+    <div id="clients-empty" class="empty" style="display:none">Клієнтів ще немає</div>
+  </div>
+</div>
+
+</main>
+
+<!-- ══ ORDER MODAL ══ -->
+<div class="overlay" id="order-modal">
+  <div class="modal">
+    <div class="modal-title" id="om-title">Замовлення</div>
+    <div id="om-body"></div>
+    <div class="modal-footer">
+      <button class="btn-del" onclick="deleteOrder()">Видалити</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('order-modal')">Закрити</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── helpers ───
+const STATUS_LABEL = { waiting:'Очікує', arrived:'Прийшов', paid:'Оплачено', given:'Віддали' };
+const STATUS_CLASS = { waiting:'badge-waiting', arrived:'badge-arrived', paid:'badge-paid', given:'badge-given' };
+const COLORS_PRESET = [
+  {name:'Червоний',hex:'#e05555'},{name:'Жовтий',hex:'#e0b830'},
+  {name:'Білий',hex:'#d4cfc7'},{name:'Рожевий',hex:'#e87eaa'},
+  {name:'Помаранч',hex:'#e07c35'},{name:'Фіолет',hex:'#9b6be0'},{name:'Лайм',hex:'#6abf5e'},
+];
+
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y.slice(2)}`;
+}
+
+function load() { try { return JSON.parse(localStorage.getItem('flower_v3')||'{}'); } catch { return {}; } }
+function save() { localStorage.setItem('flower_v3', JSON.stringify(state)); }
+
+let state = load();
+function init() {
+  ['clients','batches','orders','payments','archive'].forEach(k => { if (!state[k]) state[k]=[]; });
+  save();
+}
+
+// ─── nav ───
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  renderAll();
+}
+
+function renderAll() {
+  renderBatches(); renderArchive(); populateSelects();
+  renderOrders(); renderPayments(); renderClients(); renderClientInfo();
+}
+
+// ─── BATCHES ───
+let colorRows = [];
+
+function addColorRow() {
+  const id = uid(); colorRows.push({id});
+  const wrap = document.getElementById('color-inputs');
+  const row  = document.createElement('div');
+  row.className='color-row'; row.id='cr-'+id;
+  const opts = COLORS_PRESET.map(c=>`<option value="${c.name}" data-hex="${c.hex}">${c.name}</option>`).join('');
+  row.innerHTML=`
+    <div class="field-sm"><label>Колір</label>
+      <select class="cr-color" onchange="updateDot('${id}',this)">${opts}<option value="__c__">Свій…</option></select>
+    </div>
+    <div class="field-xs"><label>Кількість</label><input class="cr-qty" type="number" min="1" placeholder="0"></div>
+    <button class="btn btn-ghost btn-sm" style="margin-bottom:1px" onclick="removeColorRow('${id}')">✕</button>`;
+  wrap.appendChild(row);
+  updateDot(id, row.querySelector('.cr-color'));
+}
+
+function updateDot(id, sel) {
+  sel.style.borderLeftColor = sel.options[sel.selectedIndex].getAttribute('data-hex')||'#aaa';
+}
+function removeColorRow(id) {
+  document.getElementById('cr-'+id)?.remove();
+  colorRows=colorRows.filter(r=>r.id!==id);
+}
+
+function saveBatch() {
+  const name=document.getElementById('b-name').value.trim();
+  const date=document.getElementById('b-date').value;
+  if (!name) return alert('Введи назву партії');
+  const colors=[];
+  document.querySelectorAll('.color-row').forEach(row=>{
+    const sel=row.querySelector('.cr-color');
+    const qty=parseInt(row.querySelector('.cr-qty').value)||0;
+    const hex=sel.options[sel.selectedIndex].getAttribute('data-hex')||'#aaa';
+    if (qty>0) colors.push({color:sel.value,qty,hex});
+  });
+  if (!colors.length) return alert('Додай хоча б один колір');
+  state.batches.push({id:uid(),name,date,colors,createdAt:Date.now()});
+  save();
+  document.getElementById('b-name').value='';
+  document.getElementById('b-date').value='';
+  document.getElementById('color-inputs').innerHTML='';
+  colorRows=[];
+  renderAll();
+}
+
+function archiveBatch(id) {
+  if (!confirm('Перемістити партію в архів?')) return;
+  const b=state.batches.find(x=>x.id===id); if(!b) return;
+  state.archive.push({...b,archivedAt:Date.now()});
+  state.batches=state.batches.filter(x=>x.id!==id);
+  save(); renderAll();
+}
+function restoreBatch(id) {
+  const b=state.archive.find(x=>x.id===id); if(!b) return;
+  const {archivedAt,...rest}=b;
+  state.batches.push(rest);
+  state.archive=state.archive.filter(x=>x.id!==id);
+  save(); renderAll();
+}
+function deleteArchivedBatch(id) {
+  if (!confirm('Видалити назавжди разом із замовленнями?')) return;
+  state.archive=state.archive.filter(x=>x.id!==id);
+  state.orders=state.orders.filter(o=>o.batchId!==id);
+  save(); renderAll();
+}
+
+function renderBatches() {
+  const wrap=document.getElementById('batches-list');
+  const sorted=state.batches.slice().sort((a,b)=>{
+    if(!a.date&&!b.date) return 0; if(!a.date) return 1; if(!b.date) return -1;
+    return a.date<b.date?-1:1;
+  });
+  if (!sorted.length) { wrap.innerHTML='<div class="empty">Партій ще немає — створи першу вище</div>'; return; }
+
+  wrap.innerHTML=sorted.map(b=>{
+    const oMap={}, gMap={};
+    state.orders.filter(o=>o.batchId===b.id).forEach(o=>{
+      (o.items||[]).forEach(it=>{
+        oMap[it.color]=(oMap[it.color]||0)+it.qty;
+        if(o.status==='given') gMap[it.color]=(gMap[it.color]||0)+it.qty;
+      });
+    });
+    const bOrders=state.orders.filter(o=>o.batchId===b.id);
+    const allGiven=bOrders.length>0&&bOrders.every(o=>o.status==='given');
+    const someGiven=bOrders.some(o=>o.status==='given');
+    const statusBadge=allGiven?'<span class="badge badge-given">Віддали</span>':someGiven?'<span class="badge badge-arrived">Частково віддали</span>':'';
+    const totalAll=b.colors.reduce((s,c)=>s+c.qty,0);
+    const maxQty=Math.max(...b.colors.map(c=>c.qty),1);
+
+    const rows=b.colors.map(c=>{
+      const ordered=oMap[c.color]||0;
+      const given=gMap[c.color]||0;
+      const free=Math.max(0,c.qty-ordered);
+      const res=ordered-given;
+      const isW=c.color==='Білий';
+      const hFree=Math.max(Math.round(free/maxQty*26),free>0?3:0);
+      const hRes =Math.max(Math.round(res/maxQty*26),res>0?3:0);
+      const hGiv =Math.max(Math.round(given/maxQty*26),given>0?3:0);
+      return `<tr>
+        <td><span class="dot" style="background:${c.hex};${isW?'border:1px solid #bbb':''}"></span><b>${c.color}</b></td>
+        <td class="n-total">${c.qty}</td>
+        <td class="n-free">${free}</td>
+        <td class="n-res">${res>0?res:'—'}</td>
+        <td class="n-given">${given>0?given:'—'}</td>
+        <td>
+          <div class="bars">
+            ${free>0?`<div class="bar" style="height:${hFree}px;background:var(--green);opacity:.75" title="Вільно: ${free}"></div>`:''}
+            ${res>0?`<div class="bar" style="height:${hRes}px;background:var(--yellow)" title="Бронь: ${res}"></div>`:''}
+            ${given>0?`<div class="bar" style="height:${hGiv}px;background:var(--purple);opacity:.85" title="Віддали: ${given}"></div>`:''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;line-height:1.2">${b.name}</div>
+          <div style="font-size:14px;color:var(--muted);margin-top:4px">
+            📅 <b style="color:var(--text)">${fmtDate(b.date)}</b>
+            &nbsp;·&nbsp; всього: <b style="color:var(--text)">${totalAll} шт</b>
+            ${statusBadge?'&nbsp;'+statusBadge:''}
+          </div>
+        </div>
+        <button class="btn-archive" onclick="archiveBatch('${b.id}')">🗄 В архів</button>
+      </div>
+      <table class="cst">
+        <thead><tr>
+          <th style="text-align:left">Колір</th>
+          <th>Всього</th>
+          <th style="color:var(--green)">Вільно</th>
+          <th style="color:var(--yellow)">Бронь</th>
+          <th style="color:var(--purple)">Віддали</th>
+          <th>Графік</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+// ─── ARCHIVE ───
+function renderArchive() {
+  const wrap=document.getElementById('archive-list');
+  const empty=document.getElementById('archive-empty');
+  if (!state.archive.length) { wrap.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display='none';
+  wrap.innerHTML=state.archive.slice().reverse().map(b=>{
+    const total=b.colors.reduce((s,c)=>s+c.qty,0);
+    const colorDots=b.colors.map(c=>`<span class="dot" style="background:${c.hex}"></span>${c.color} ${c.qty}`).join(' &nbsp;');
+    return `<div class="card" style="opacity:.75">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:600">${b.name}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px">📅 ${fmtDate(b.date)} &nbsp;·&nbsp; ${total} шт &nbsp;<span class="badge badge-arch">Архів</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">${colorDots}</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="restoreBatch('${b.id}')">↩ Відновити</button>
+          <button class="btn-del" onclick="deleteArchivedBatch('${b.id}')">Видалити</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── CLIENTS ───
+function saveClient() {
+  const name=document.getElementById('c-name').value.trim();
+  if (!name) return alert("Введи ім'я клієнта");
+  state.clients.push({
+    id:uid(), name,
+    instagram:document.getElementById('c-instagram').value.trim(),
+    phone:document.getElementById('c-phone').value.trim(),
+    city:document.getElementById('c-city').value.trim(),
+    np:document.getElementById('c-np').value.trim(),
+    note:document.getElementById('c-note').value.trim(),
+    createdAt:Date.now()
+  });
+  save();
+  ['c-name','c-instagram','c-phone','c-city','c-np','c-note'].forEach(id=>document.getElementById(id).value='');
+  renderAll();
+}
+
+function renderClients() {
+  const tbody=document.getElementById('clients-tbody');
+  const empty=document.getElementById('clients-empty');
+  if (!state.clients.length) { empty.style.display=''; tbody.innerHTML=''; return; }
+  empty.style.display='none';
+  tbody.innerHTML=state.clients.map(c=>`
+    <tr>
+      <td><b>${c.name}</b>${c.note?`<br><span style="color:var(--muted);font-size:11px">${c.note}</span>`:''}</td>
+      <td style="color:var(--muted)">${c.instagram||'—'}</td>
+      <td>${c.phone||'—'}</td>
+      <td style="color:var(--muted)">${c.city||'—'}</td>
+      <td style="color:var(--muted)">${c.np||'—'}</td>
+      <td><button class="btn-del" onclick="deleteClient('${c.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+function deleteClient(id) {
+  if (!confirm('Видалити клієнта?')) return;
+  state.clients=state.clients.filter(c=>c.id!==id);
+  save(); renderAll();
+}
+
+function renderClientInfo() {
+  const sel=document.getElementById('c-select');
+  const wrap=document.getElementById('client-detail');
+  if (!sel||!wrap) return;
+  const id=sel.value;
+  if (!id) { wrap.innerHTML=''; return; }
+  const c=state.clients.find(x=>x.id===id);
+  if (!c) { wrap.innerHTML=''; return; }
+  const fields=[
+    c.instagram&&`<div class="cic-row"><span class="cic-lbl">Instagram:</span><b>${c.instagram}</b></div>`,
+    c.phone&&`<div class="cic-row"><span class="cic-lbl">Телефон:</span><b>${c.phone}</b></div>`,
+    c.city&&`<div class="cic-row"><span class="cic-lbl">Місто:</span><b>${c.city}</b></div>`,
+    c.np&&`<div class="cic-row"><span class="cic-lbl">Відд. НП:</span><b>${c.np}</b></div>`,
+    c.note&&`<div class="cic-row"><span class="cic-lbl">Нотатка:</span>${c.note}</div>`,
+  ].filter(Boolean).join('');
+  wrap.innerHTML=`<div class="cic">
+    <div style="font-family:'Playfair Display',serif;font-size:16px;margin-bottom:10px">${c.name}</div>
+    ${fields||'<span style="color:var(--muted);font-size:13px">Немає додаткових даних</span>'}
+  </div>`;
+}
+
+// ─── SELECTS ───
+function populateSelects() {
+  const clientOpts=state.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  ['o-client','p-client'].forEach(id=>{
+    const s=document.getElementById(id); if(!s) return;
+    const cur=s.value; s.innerHTML='<option value="">— обрати —</option>'+clientOpts; if(cur) s.value=cur;
+  });
+  const ocf=document.getElementById('o-client-filter');
+  if(ocf){const cur=ocf.value;ocf.innerHTML='<option value="">Всі клієнти</option>'+clientOpts;if(cur)ocf.value=cur;}
+  const cs=document.getElementById('c-select');
+  if(cs){const cur=cs.value;cs.innerHTML='<option value="">— обрати клієнта для перегляду —</option>'+clientOpts;if(cur)cs.value=cur;}
+  const batchOpts=state.batches.map(b=>`<option value="${b.id}">${b.name}${b.date?' ('+fmtDate(b.date)+')':''}</option>`).join('');
+  const ob=document.getElementById('o-batch');
+  if(ob){const cur=ob.value;ob.innerHTML='<option value="">— обрати —</option>'+batchOpts;if(cur)ob.value=cur;}
+  const obf=document.getElementById('o-batch-filter');
+  if(obf){const cur=obf.value;obf.innerHTML='<option value="">Всі партії</option>'+batchOpts;if(cur)obf.value=cur;}
+}
+
+// ─── ORDERS ───
+function renderBatchColors() {
+  const batchId=document.getElementById('o-batch').value;
+  const wrap=document.getElementById('order-colors');
+  if(!batchId){wrap.innerHTML='';return;}
+  const batch=state.batches.find(b=>b.id===batchId);
+  if(!batch){wrap.innerHTML='';return;}
+  wrap.innerHTML='<div class="form-row" style="flex-wrap:wrap;gap:8px;margin-top:4px">'+
+    batch.colors.map(c=>`
+      <div style="display:flex;align-items:center;gap:5px">
+        <span class="dot" style="background:${c.hex};${c.color==='Білий'?'border:1px solid #ccc':''}"></span>
+        <label style="margin:0;font-size:12px">${c.color}</label>
+        <input type="number" min="0" value="0" style="width:64px" id="oc-${c.color.replace(/\s/g,'_')}" placeholder="0">
+      </div>`).join('')+'</div>';
+}
+
+function saveOrder() {
+  const clientId=document.getElementById('o-client').value;
+  const batchId=document.getElementById('o-batch').value;
+  if(!clientId) return alert('Обери клієнта');
+  if(!batchId)  return alert('Обери партію');
+  const batch=state.batches.find(b=>b.id===batchId);
+  const items=[];
+  batch.colors.forEach(c=>{
+    const inp=document.getElementById('oc-'+c.color.replace(/\s/g,'_'));
+    const qty=parseInt(inp?.value)||0;
+    if(qty>0) items.push({color:c.color,hex:c.hex,qty});
+  });
+  if(!items.length) return alert('Вкажи кількість хоча б одного кольору');
+  state.orders.push({
+    id:uid(), clientId, batchId, items,
+    pricePerItem:parseFloat(document.getElementById('o-price').value)||0,
+    status:'waiting',
+    note:document.getElementById('o-note').value.trim(),
+    createdAt:Date.now()
+  });
+  save();
+  ['o-note','o-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('o-batch').value='';
+  document.getElementById('order-colors').innerHTML='';
+  renderAll();
+}
+
+let activeOrderId=null;
+
+function renderOrders() {
+  const tbody=document.getElementById('orders-tbody');
+  const empty=document.getElementById('orders-empty');
+  const sumWrap=document.getElementById('order-client-summary');
+  const fClient=document.getElementById('o-client-filter')?.value||'';
+  const fStatus=document.getElementById('o-status-filter')?.value||'';
+  const fBatch=document.getElementById('o-batch-filter')?.value||'';
+
+  // Client summary
+  if (fClient) {
+    const c=state.clients.find(x=>x.id===fClient);
+    const cos=state.orders.filter(o=>o.clientId===fClient);
+    const owed=cos.reduce((s,o)=>s+(o.pricePerItem?(o.pricePerItem*(o.items||[]).reduce((q,it)=>q+it.qty,0)):0),0);
+    const paid=state.payments.filter(p=>p.clientId===fClient).reduce((s,p)=>s+p.amount,0);
+    const bal=paid-owed;
+    const hp=cos.some(o=>o.pricePerItem);
+    sumWrap.innerHTML=`<div class="cic" style="margin-bottom:12px">
+      <div style="font-weight:600;font-size:15px;margin-bottom:8px">${c?.name||'—'}</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
+        <span>Замовлень: <b>${cos.length}</b></span>
+        ${hp?`<span>До сплати: <b>${owed} грн</b></span>`:''}
+        <span>Оплачено: <b style="color:var(--green)">${paid} грн</b></span>
+        ${hp?`<span>Баланс: <b style="color:${bal>=0?'var(--green)':'var(--red)'}">${bal>=0?'+':''}${bal} грн</b></span>`:''}
+      </div>
+    </div>`;
+  } else { sumWrap.innerHTML=''; }
+
+  const orders=state.orders.filter(o=>{
+    if(fClient&&o.clientId!==fClient) return false;
+    if(fStatus&&o.status!==fStatus) return false;
+    if(fBatch&&o.batchId!==fBatch) return false;
+    return true;
+  }).slice().reverse();
+
+  if(!orders.length){empty.style.display='';tbody.innerHTML='';return;}
+  empty.style.display='none';
+
+  tbody.innerHTML=orders.map(o=>{
+    const client=state.clients.find(c=>c.id===o.clientId);
+    const batch=state.batches.find(b=>b.id===o.batchId);
+    const paid=state.payments.filter(p=>p.clientId===o.clientId).reduce((s,p)=>s+p.amount,0);
+    const qty=(o.items||[]).reduce((s,it)=>s+it.qty,0);
+    const tot=o.pricePerItem?o.pricePerItem*qty:null;
+    const items=(o.items||[]).map(it=>`<span class="dot" style="background:${it.hex};${it.color==='Білий'?'border:1px solid #aaa':''}"></span>${it.qty}`).join(' ');
+    return `<tr onclick="openOrderModal('${o.id}')" style="cursor:pointer">
+      <td><b>${client?.name||'—'}</b></td>
+      <td style="color:var(--muted);font-size:12px">${batch?.name||'—'}</td>
+      <td>${items}</td>
+      <td style="font-size:12px">${tot!==null?`<b>${tot} грн</b><br><span style="color:var(--muted)">${o.pricePerItem}×${qty}</span>`:'—'}</td>
+      <td><span class="badge ${STATUS_CLASS[o.status]}">${STATUS_LABEL[o.status]}</span></td>
+      <td style="color:var(--green);font-size:12px">${paid?paid+' грн':'—'}</td>
+      <td><button class="btn-del" onclick="event.stopPropagation();deleteOrder2('${o.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function openOrderModal(id) {
+  activeOrderId=id;
+  const o=state.orders.find(x=>x.id===id);
+  const client=state.clients.find(c=>c.id===o.clientId);
+  const batch=state.batches.find(b=>b.id===o.batchId);
+  document.getElementById('om-title').textContent=client?.name||'Замовлення';
+
+  const items=(o.items||[]).map(it=>`<span><span class="dot" style="background:${it.hex}"></span>${it.color}: <b>${it.qty} шт</b></span>`).join('  ');
+  const qty=(o.items||[]).reduce((s,it)=>s+it.qty,0);
+  const tot=o.pricePerItem?o.pricePerItem*qty:null;
+  const priceStr=tot!==null
+    ?`<div style="font-size:13px;margin-bottom:12px">Сума: <b style="color:var(--accent)">${tot} грн</b> <span style="color:var(--muted);font-size:12px">(${o.pricePerItem} × ${qty} шт)</span></div>`
+    :'';
+  const pays=state.payments.filter(p=>p.clientId===o.clientId);
+  const totalPaid=pays.reduce((s,p)=>s+p.amount,0);
+  const statusSel=`<div style="margin-bottom:14px">
+    <label style="display:block;margin-bottom:6px">Статус</label>
+    <select onchange="setStatus('${id}',this.value)" style="max-width:200px">
+      ${Object.entries(STATUS_LABEL).map(([k,v])=>`<option value="${k}"${k===o.status?' selected':''}>${v}</option>`).join('')}
+    </select>
+  </div>`;
+
+  document.getElementById('om-body').innerHTML=`
+    <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Партія: ${batch?.name||'—'}${o.note?' · '+o.note:''}</p>
+    <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:13px">${items}</div>
+    ${priceStr}${statusSel}
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Оплати клієнта: <b style="color:var(--green)">${totalPaid} грн</b></div>
+    ${pays.map(p=>`<div class="payment-row"><span>${fmtDate(p.date)} ${p.note||''}</span><span class="payment-amount">+${p.amount} грн</span></div>`).join('')}`;
+  document.getElementById('order-modal').classList.add('open');
+}
+
+function setStatus(orderId,status) {
+  const o=state.orders.find(x=>x.id===orderId);
+  if(o){o.status=status;save();renderOrders();renderBatches();}
+}
+
+function deleteOrder() {
+  if(!activeOrderId||!confirm('Видалити замовлення?')) return;
+  deleteOrder2(activeOrderId); closeModal('order-modal');
+}
+function deleteOrder2(id) {
+  state.orders=state.orders.filter(o=>o.id!==id); save(); renderAll();
+}
+
+// ─── PAYMENTS ───
+function savePayment() {
+  const clientId=document.getElementById('p-client').value;
+  const amount=parseFloat(document.getElementById('p-amount').value)||0;
+  if(!clientId) return alert('Обери клієнта');
+  if(!amount)   return alert('Введи суму');
+  state.payments.push({
+    id:uid(),clientId,amount,
+    date:document.getElementById('p-date').value,
+    note:document.getElementById('p-note').value.trim(),
+    createdAt:Date.now()
+  });
+  save();
+  ['p-amount','p-note'].forEach(id=>document.getElementById(id).value='');
+  renderAll();
+}
+
+function renderPayments() {
+  const tbody=document.getElementById('payments-tbody');
+  const empty=document.getElementById('payments-empty');
+  const tw=document.getElementById('pay-table-wrap');
+  const nc=document.getElementById('pay-no-client');
+  const inf=document.getElementById('pay-client-info');
+  const clientId=document.getElementById('p-client').value;
+
+  if(!clientId){tw.style.display='none';nc.style.display='';inf.innerHTML='';return;}
+  nc.style.display='none';tw.style.display='';
+
+  const pays=state.payments.filter(p=>p.clientId===clientId).slice().sort((a,b)=>(a.date||'')>(b.date||'')?1:-1);
+  const totalPaid=pays.reduce((s,p)=>s+p.amount,0);
+  const cos=state.orders.filter(o=>o.clientId===clientId);
+  const owed=cos.reduce((s,o)=>s+(o.pricePerItem?(o.pricePerItem*(o.items||[]).reduce((q,it)=>q+it.qty,0)):0),0);
+  const bal=totalPaid-owed;
+  const hp=cos.some(o=>o.pricePerItem);
+
+  inf.innerHTML=`<div class="summary" style="margin-bottom:14px">
+    <div class="sum-chip"><div class="val" style="color:var(--green)">${totalPaid} грн</div><div class="lbl">Оплачено</div></div>
+    ${hp?`<div class="sum-chip"><div class="val">${owed} грн</div><div class="lbl">До сплати</div></div>
+    <div class="sum-chip"><div class="val" style="color:${bal>=0?'var(--green)':'var(--red)'}">${bal>=0?'+':''}${bal} грн</div><div class="lbl">${bal>=0?'Переплата':'Залишок боргу'}</div></div>`:''}
+  </div>`;
+
+  if(!pays.length){empty.style.display='';tbody.innerHTML='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=pays.map(p=>`<tr>
+    <td style="color:var(--muted);font-size:12px">${fmtDate(p.date)}</td>
+    <td style="color:var(--green);font-weight:500">+${p.amount} грн</td>
+    <td style="color:var(--muted);font-size:12px">${p.note||''}</td>
+    <td><button class="btn-del" onclick="deletePayment('${p.id}')">✕</button></td>
+  </tr>`).join('');
+}
+
+function deletePayment(id) {
+  if(!confirm('Видалити платіж?')) return;
+  state.payments=state.payments.filter(p=>p.id!==id);
+  save(); renderPayments();
+}
+
+// ─── MODAL ───
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(el=>{
+  el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');});
+});
+
+// ─── INIT ───
+init(); addColorRow();
+document.getElementById('p-date').value=new Date().toISOString().slice(0,10);
+renderAll();
+</script>
+</body>
+</html>
